@@ -4,14 +4,44 @@ import { ArrowDown, ArrowUpRight } from 'lucide-react';
 // EDIT GUIDE: Replace this path only if you want to use a different cutout image.
 const heroImage = '/images/Hero-Cutout.png';
 
-// EDIT GUIDE: Change these values to move the blue background glows.
-// top/left = position on the full page, size = diameter of each soft circle.
-// Keep the values as percentages or viewport units so the layout stays responsive.
-const backgroundGlowShapes = [
-  { top: '100%', left: '100%', size: '1920px' },
-  { top: '28%', left: '-14%', size: '560px' },
-  { top: '58%', left: '72%', size: '720px' },
+// EDIT GUIDE: Background circles — the page's only gradient element.
+// Each circle is an OPAQUE disc: its centre keeps `color` and its edge becomes `pageBackground`, easing
+// smoothly between the two (the maths lives in circleGradient() below — never write a gradient here).
+// The layer scrolls WITH the page: `top` is the distance from the very top of the document in vh
+// (100vh = one screen), so anything under ~100vh belongs to the hero, ~320vh to Philosophy, etc.
+// `left` is a share of the page width, `size` is the diameter.
+const backgroundCircles = [
+  { top: '34vh', left: '74%', size: 'min(76vw, 1150px)', color: '#1d4a8a' },
+  { top: '140vh', left: '12%', size: 'min(58vw, 780px)', color: '#183d74' },
+  { top: '214vh', left: '84%', size: 'min(44vw, 620px)', color: '#163667' },
+  { top: '320vh', left: '76%', size: 'min(64vw, 900px)', color: '#1d4a8a' },
+  { top: '420vh', left: '14%', size: 'min(50vw, 700px)', color: '#163667' },
 ];
+
+// EDIT GUIDE: the single colour every circle fades INTO at its edge. It is also the page colour
+// (:root / body / .site-shell in index.css) — keep these in sync or the rims will show.
+const pageBackground = '#0d1321';
+
+const hexToRgb = (hex: string): [number, number, number] => {
+  const int = parseInt(hex.replace('#', ''), 16);
+  return [(int >> 16) & 255, (int >> 8) & 255, int & 255];
+};
+
+// Builds one circle's gradient: the centre stays exactly `color`, and the rim lands on `pageBackground`.
+// The COLOUR is interpolated at full opacity (no alpha fade), so the edge is literally the background value
+// and the disc dissolves into the page with no halo, no grey banding and no seam where circles overlap.
+// `closest-side` is required: it puts the 100% stop on the inscribed circle, i.e. on the border-radius edge.
+const circleGradient = (color: string, steps = 16) => {
+  const from = hexToRgb(color);
+  const to = hexToRgb(pageBackground);
+  const stops = Array.from({ length: steps + 1 }, (_, index) => {
+    const t = index / steps;
+    const ease = (1 - Math.cos(Math.PI * t)) / 2; // 0 at the centre -> 1 at the edge, flat at both ends
+    const rgb = from.map((channel, c) => Math.round(channel + (to[c] - channel) * ease));
+    return `rgb(${rgb[0]},${rgb[1]},${rgb[2]}) ${(t * 100).toFixed(1)}%`;
+  });
+  return `radial-gradient(circle closest-side at center, ${stops.join(', ')})`;
+};
 
 // EDIT GUIDE: The visible portfolio text is written directly in this file.
 // Change title/description/tags below to update the work cards without touching layout code.
@@ -52,8 +82,20 @@ function App() {
 
   return (
     <main className="site-shell">
-      <div className="background-glows" aria-hidden="true">
-        {backgroundGlowShapes.map((glow, index) => <span key={index} className="background-glow" style={{ top: glow.top, left: glow.left, width: glow.size, height: glow.size }} />)}
+      <div className="background-circles" aria-hidden="true">
+        {backgroundCircles.map((circle, index) => (
+          <span
+            key={index}
+            className="background-circle"
+            style={{
+              top: circle.top,
+              left: circle.left,
+              width: circle.size,
+              height: circle.size,
+              background: circleGradient(circle.color),
+            } as CSSProperties}
+          />
+        ))}
       </div>
       <aside className="side-nav" aria-label="Section navigation">
         <button className="side-mark" onClick={() => scrollTo('top')} aria-label="Back to introduction">SB<span>.</span></button>
