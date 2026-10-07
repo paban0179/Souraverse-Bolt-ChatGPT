@@ -165,7 +165,12 @@ export const halfRingClip = (tiltX: number, tiltY: number, radiusPx: number, sid
   const ty = toRadians(tiltY);
   const lineX = Math.sin(tx);
   const lineY = Math.sin(ty) * Math.cos(tx);
-  const length = Math.hypot(lineX, lineY) || 1;
+  const length = Math.hypot(lineX, lineY);
+  // No tilt at all (0°, or a full 180° on both axes): the ring faces the camera as a
+  // plain circle, so there is no front/back split to cut along. The whole ring is drawn
+  // in the front layer and the back layer draws nothing — otherwise the clip polygon
+  // would collapse to a single point and the ring would vanish.
+  if (length < 1e-6) return side === 'front' ? 'none' : 'polygon(0px 0px, 0px 0px, 0px 0px)';
   const ux = lineX / length;
   const uy = lineY / length;
   const sign = side === 'front' ? 1 : -1;
@@ -198,8 +203,12 @@ export type ResolvedOrbit = {
 export type ResolvedOrbits = {
   /** The measured width of the photo in CSS pixels (0 before the first measurement). */
   photoWidth: number;
-  /** Camera distance in CSS pixels, derived from the same measured width. */
+  /** Camera distance in CSS pixels actually applied (see perspectiveClamped). */
   perspectivePx: number;
+  /** Camera distance the sliders asked for, before the guard below. */
+  requestedPerspectivePx: number;
+  /** True when a ring was so big that the camera had to be pulled back (see resolveOrbits). */
+  perspectiveClamped: boolean;
   /** The sizes the renderer should use right now (empty until the photo is measured). */
   rings: ResolvedOrbit[];
 };
@@ -215,9 +224,18 @@ export const resolveOrbits = (settings: OrbitSettings, photoWidth: number): Reso
   // Rounded to two decimals so the values written into the DOM (inline styles and
   // CSS variables) stay tidy — 973.8px instead of 973.8000000000001px.
   const px = (value: number) => Math.round(value * 100) / 100;
+  const requestedPerspectivePx = px(photoWidth * settings.perspective);
+  // SAFETY NET for the full-range sliders: CSS divides by (perspective - depth), so if a
+  // ring could reach level with the camera the projection flips inside-out and the dots
+  // fly off screen. Pulling the camera back to just outside the widest ring keeps every
+  // setting usable; the panel says so when it happens.
+  const widestRadiusPx = settings.rings.reduce((widest, ring) => Math.max(widest, (ring.radiusPercent / 100) * scale), 0);
+  const perspectivePx = px(Math.max(requestedPerspectivePx, widestRadiusPx * 1.02));
   return {
     photoWidth,
-    perspectivePx: px(photoWidth * settings.perspective),
+    perspectivePx,
+    requestedPerspectivePx,
+    perspectiveClamped: perspectivePx > requestedPerspectivePx + 0.01,
     rings: photoWidth
       ? settings.rings.map((ring) => {
           const radiusPx = px((ring.radiusPercent / 100) * scale);
@@ -236,7 +254,8 @@ export const resolveOrbits = (settings: OrbitSettings, photoWidth: number): Reso
 
 /* ---------------------------------------------------------------------------
    Showing the tuning panel. Add ?orbitPanel to the URL (the short ?orbitDebug
-   works too) and OrbitControlPanel renders itself in the top-right corner.
+   works too) and OrbitControlPanel renders itself along the LEFT edge of the
+   screen (it clears the side navigation) so it never covers the hero orbits.
    ------------------------------------------------------------------------ */
 
 export const showOrbitPanel =

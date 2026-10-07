@@ -70,7 +70,7 @@ and a resize mid-animation re-lays them out instead of stretching them.
 | `dotPercent` | Dot diameter, in % of the photo's width. Keep it between about `1` and `5` — anything bigger stops reading as a satellite. |
 | `speed` | Dot travel speed in **degrees per second**. Positive = clockwise on screen, negative = anticlockwise. A full lap takes roughly `360 ÷ speed` seconds, so `16` is a 22-second lap. |
 | `startAngle` | Where the dot sits at page load, in degrees (`0` = the right-hand edge of the ring). |
-| `tiltX` | Tips the ring away from the viewer. `0` = a full circle facing the camera, `90` = a flat line. The defaults (`58`–`68`) give the planet-ring look. |
+| `tiltX` | Tips the ring away from the viewer. `0` = a full circle facing the camera, `90` = a flat line, and past `90` the ring mirrors over. The defaults (`58`–`68`) give the planet-ring look. |
 | `tiltY` | Tips the ring to the side — this is what makes the ellipse look hand-placed rather than centred. |
 | `color` | The dot's colour. The ring line is fixed in CSS, because it is a single faint blue in both the back and front layers. |
 
@@ -83,19 +83,38 @@ Two changes at once and you cannot tell which one did what.
 
 Add `?orbitPanel` to the URL — `http://localhost:5173/?orbitPanel`.
 
-A panel appears in the top-right with a slider for every knob above, plus a read-out of the numbers
-measured at runtime: the photo's real width in pixels, each ring's radius and dot size in pixels, and
-the derived camera distance. It is development-only: without the query parameter it never renders.
+The panel appears along the **left edge** of the screen, just clear of the side navigation. It is on
+the left on purpose: the portrait and its orbits are on the right, so the panel never covers the thing
+you are tuning. Press **Hide** in its title bar to fold it down to a single strip when you want an
+unobstructed look, and **Open** to bring it back.
+
+It carries a control for every knob above, plus a read-out of the numbers measured at runtime: the
+photo's real width in pixels, each ring's radius and dot size in pixels, and the derived camera
+distance. It is development-only: without the query parameter it never renders.
+
+**The sliders run the full range.** Tilt X and Tilt Y go all the way round (`-360°` to `360°` — past
+90° the ring mirrors over, and both axes together with no tilt at all are handled: the ring simply
+becomes a flat circle drawn in front of the head). Head tilt goes `-360°` to `360°`, the crown can be
+pushed right off the photo (`-200%` to `400%` on both axes), ring radius goes to `400%` of the photo's
+width and dot size to `50%`.
+
+For an exact value — or one past the end of a slider — **type it into the number box** at the right of
+the row. The slider's thumb parks at the end of its travel while the typed value keeps working, so the
+sliders are a convenience, never a limit.
 
 Workflow:
 
-1. Drag sliders until the hero looks right.
+1. Drag a slider (or type a number) until the hero looks right.
 2. Press **Copy settings** — you get a ready-to-paste block.
 3. Open `src/orbitControls.ts` and replace the `DEFAULT_SETTINGS` object with the block.
 4. Refresh without the query parameter and confirm.
 
 Edits are **not** saved anywhere. A refresh always returns to whatever is written in
 `src/orbitControls.ts`, and **Reset** does the same without refreshing.
+
+One safety net while you experiment: if the camera distance is set smaller than the widest ring, that
+ring would pass through the camera and the projection would turn inside-out, so the panel pulls the
+camera back to just outside the widest ring and shows a note saying it did. Nothing else is limited.
 
 ---
 
@@ -130,6 +149,7 @@ moves both the ring's cut and the swap point of the dot**. There is no second pl
 | Dots are huge on a phone | They should scale with the photo — check that the width read-out in the panel is following the window. If a dot is still wrong, `dotPercent` is too high. |
 | Dots flicker as they pass the head | The tilt values of that ring are so small the cut line degenerates. Keep `tiltX` above ~`20`. |
 | The effect feels too busy | Either raise `speed` a lot (fast, obviously decorative) or drop to two rings by deleting one entry from `rings[]` — nothing else needs to change. |
+| The panel says the camera was pulled back | Your `perspective` is smaller than the widest ring's radius. Either raise `perspective`, or shrink `radiusPercent` / `scale` on that ring. |
 
 ---
 
