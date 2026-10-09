@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   resetOrbitSettings,
   setOrbitRing,
@@ -36,6 +37,13 @@ import {
    DEFAULT_SETTINGS block to paste back into src/orbitControls.ts. Nothing you
    do in here is saved by itself, so a refresh always returns to the values
    written in that file. "Reset" does the same thing without refreshing.
+
+   STACKING: the panel is rendered through a portal straight into <body>. It
+   used to live inside .hero-portrait (z-index 2), so .hero-copy (z-index 4)
+   painted OVER it and the hero text swallowed the clicks. In <body> the panel
+   sits in the root stacking context, and .ocp's z-index (1000, solid opaque
+   background in index.css) keeps it on top of everything — side nav, hero
+   text, orbits, all of it.
 
    The read-out at the top of the panel shows the measured width of the photo:
    that is the number every percentage in orbitControls.ts is calculated
@@ -135,7 +143,10 @@ export function OrbitControlPanel({ orbits }: { orbits: ResolvedOrbits }) {
     }
   };
 
-  return (
+  // Portal into <body>: the panel must live in the ROOT stacking context, on top of
+  // everything (hero text included), with a solid opaque background. Rendering it
+  // inside .hero-portrait trapped it under .hero-copy's higher z-index.
+  return createPortal(
     <aside className={`ocp${collapsed ? ' is-collapsed' : ''}`} aria-label="Orbit control panel">
       <header className="ocp-head">
         <strong>Orbit control panel</strong>
@@ -214,7 +225,8 @@ export function OrbitControlPanel({ orbits }: { orbits: ResolvedOrbits }) {
           </pre>
         </>
       )}
-    </aside>
+    </aside>,
+    document.body,
   );
 }
 

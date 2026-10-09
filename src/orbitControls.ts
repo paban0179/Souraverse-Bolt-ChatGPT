@@ -33,8 +33,8 @@ import { useSyncExternalStore } from 'react';
      every screen, phone included — nothing here is a hard-coded pixel value.
 
    HOW TO CHANGE SOMETHING
-     * Quick + visual: open the site with ?orbitPanel in the URL. The panel in
-       the top-right edits these same settings live and copies the result out.
+     * Quick + visual: open the site with ?orbitPanel in the URL. The panel on
+       the left edge edits these same settings live and copies the result out.
      * Permanent: edit DEFAULT_SETTINGS below (or press "Copy settings" in the
        panel and paste the block over DEFAULT_SETTINGS).
      * Re-measuring the crown by hand: open the site with ?headDebug and click
@@ -114,20 +114,24 @@ export const MEASURED_LEAN_DEG = 6.6;
    THE SETTINGS — this is the block you edit (or paste over from the panel).
    ------------------------------------------------------------------------ */
 
+// TUNED IN THE PANEL (?orbitPanel) on the DEMO Hero-Cutout.png. The crown below
+// (49% / 26%) and the 0° tilt belong to that photo — they are NOT the measured
+// values in MEASURED_CROWN / MEASURED_LEAN_DEG above. When the final hero image
+// replaces the demo one: re-measure the crown with ?headDebug, then start from
+// the archived block in ORBIT-SETTINGS-TUNED.md (repo root) and re-tune. The
+// ring radii, tilts, speeds and colours below are the starting point to keep.
 export const DEFAULT_SETTINGS: OrbitSettings = {
-  headX: MEASURED_CROWN.x,
-  headY: MEASURED_CROWN.y,
-  headTilt: MEASURED_LEAN_DEG,
-  // 1.8 photo widths of camera distance was the old fixed 1000px at a typical
-  // 550px-wide hero, but now it follows the photo instead of being a magic number.
-  perspective: 1.8,
+  headX: 49,
+  headY: 26,
+  headTilt: 0,
+  perspective: 3,
   scale: 1,
   rings: [
     // radiusPercent / dotPercent are read against the photo's width, so these
     // three rings keep their proportions from a phone up to a 4K screen.
-    { name: 'Blue ring', radiusPercent: 46, dotPercent: 2, speed: 16, startAngle: 0, tiltX: 64, tiltY: -8, color: '#54a0ff' },
-    { name: 'Amber ring', radiusPercent: 36, dotPercent: 3.1, speed: -10.6, startAngle: 103, tiltX: 58, tiltY: 12, color: '#ffcf56' },
-    { name: 'Pink ring', radiusPercent: 46, dotPercent: 4.2, speed: 7.1, startAngle: 212, tiltX: 68, tiltY: -18, color: '#ff6b9a' },
+    { name: 'Blue ring', radiusPercent: 50, dotPercent: 2, speed: 16, startAngle: 0, tiltX: 132, tiltY: 45, color: '#54a0ff' },
+    { name: 'Amber ring', radiusPercent: 50, dotPercent: 3, speed: -10.6, startAngle: 103, tiltX: 119, tiltY: 15, color: '#ffcf56' },
+    { name: 'Pink ring', radiusPercent: 50, dotPercent: 4.2, speed: 7.1, startAngle: 212, tiltX: 124, tiltY: 28, color: '#ff6b9a' },
   ],
 };
 

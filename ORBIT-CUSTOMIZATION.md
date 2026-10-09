@@ -112,6 +112,14 @@ Workflow:
 Edits are **not** saved anywhere. A refresh always returns to whatever is written in
 `src/orbitControls.ts`, and **Reset** does the same without refreshing.
 
+The panel is rendered in a portal straight into `<body>` with a solid opaque background and a very
+high `z-index`, so it always sits **on top of everything** — side nav, hero text, orbits. Where the
+hero copy overlaps it, the panel wins and the sliders stay clickable.
+
+The settings currently tuned on the demo hero image are archived in
+[`ORBIT-SETTINGS-TUNED.md`](ORBIT-SETTINGS-TUNED.md) — when the final hero image replaces the demo
+one, re-measure the crown and start from that archived block.
+
 One safety net while you experiment: if the camera distance is set smaller than the widest ring, that
 ring would pass through the camera and the projection would turn inside-out, so the panel pulls the
 camera back to just outside the widest ring and shows a note saying it did. Nothing else is limited.
