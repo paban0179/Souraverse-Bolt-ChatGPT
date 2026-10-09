@@ -1,5 +1,16 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
+import OrbitControlPanel from '@/OrbitControlPanel';
+import {
+  DEFAULT_SETTINGS,
+  orbitDepth,
+  resolveOrbits,
+  setOrbitSettings,
+  showOrbitPanel,
+  toRadians,
+  useOrbitSettings,
+  type ResolvedOrbits,
+} from '@/orbitControls';
 
 // EDIT GUIDE: Replace this path only if you want to use a different cutout image.
 const heroImage = '/images/Hero-Cutout.png';
@@ -166,21 +177,36 @@ function App() {
 type Project = (typeof projects)[number];
 
 // EDIT GUIDE (HERO CUTOUT + ORBITS):
-// The cutout image and the orbit layers now live inside ONE box (.hero-stage in CSS).
-// That box always has exactly the same shape as the PNG (its aspect ratio is read from the file),
-// so the orbit centre is a simple percentage of the image itself and can never drift off the head.
+// You almost certainly do NOT need to touch this file to change the orbits.
+// Every knob — where the rings are centred, how big they are, how fast they
+// spin, how the head's lean is applied and the camera distance — lives in
+// src/orbitControls.ts, which is written in plain English. The walk-through is
+// ORBIT-CUSTOMIZATION.md at the repo root.
 //
-// To place the orbit centre on the head:
-//   1. Run the site and add ?headDebug to the URL (for example http://localhost:5173/?headDebug).
-//   2. Click the middle of the head. The orbit jumps there and a label shows the two values.
-//   3. Copy those two values into --head-x and --head-y on .hero-stage in the CSS.
-// You only do this once. The same values work on desktop and mobile.
+// What this file does:
+//   1. .hero-stage is ONE box whose shape always matches the PNG (the aspect
+//      ratio is read from the file), so the orbit centre is a percentage of the
+//      image itself and can never drift off the head.
+//   2. A ResizeObserver measures that box's real width in CSS pixels and hands
+//      it to resolveOrbits(); orbitControls.ts stores every size as a % of that
+//      width, so the rings keep their proportions on any screen.
+//   3. The crown position, the head's 6.6° lean and the camera distance are
+//      published to the CSS as --head-x / --head-y / --head-tilt / --perspective.
+//
+// Re-measuring the crown by hand: add ?headDebug to the URL and click the middle
+// of the head. The click writes the new percentages into the live settings.
+// Tuning every number live: add ?orbitPanel to the URL.
 const headDebug = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('headDebug');
+
+const roundToOneDecimal = (value: number) => Math.round(value * 10) / 10;
 
 function HeroPortrait() {
   const imageRef = useRef<HTMLImageElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const [aspect, setAspect] = useState<number | null>(null);
-  const [pickedHead, setPickedHead] = useState<{ x: number; y: number } | null>(null);
+  const [photoWidth, setPhotoWidth] = useState(0);
+  const settings = useOrbitSettings();
+  const orbits = useMemo(() => resolveOrbits(settings, photoWidth), [settings, photoWidth]);
 
   const measureImage = (image: HTMLImageElement | null) => {
     if (image && image.naturalWidth && image.naturalHeight) setAspect(image.naturalWidth / image.naturalHeight);
@@ -189,97 +215,103 @@ function HeroPortrait() {
   // Covers the case where the image was already cached and finished loading before React attached onLoad.
   useEffect(() => { measureImage(imageRef.current); }, []);
 
-  const pickHead = (event: React.MouseEvent<HTMLDivElement>) => {
+  // PLAIN ENGLISH: this is the measurement everything else is built on. The
+  // observer reports the rendered width of the cutout box in CSS pixels; every
+  // ring radius, dot size and the camera distance in orbitControls.ts is a
+  // percentage of this number, so resizing the window (or rotating a phone)
+  // re-lays the orbits out instead of stretching them.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const observer = new ResizeObserver(([entry]) => setPhotoWidth(entry.contentRect.width));
+    observer.observe(stage);
+    // ResizeObserver fires immediately, but this keeps the first paint correct too.
+    setPhotoWidth(stage.getBoundingClientRect().width);
+    return () => observer.disconnect();
+  }, []);
+
+  const pickHead = (event: MouseEvent<HTMLDivElement>) => {
     if (!headDebug) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    setPickedHead({
-      x: Math.round(((event.clientX - rect.left) / rect.width) * 1000) / 10,
-      y: Math.round(((event.clientY - rect.top) / rect.height) * 1000) / 10,
+    setOrbitSettings({
+      headX: roundToOneDecimal(((event.clientX - rect.left) / rect.width) * 100),
+      headY: roundToOneDecimal(((event.clientY - rect.top) / rect.height) * 100),
     });
   };
 
   const stageStyle = {
     ...(aspect ? { '--hero-aspect': aspect } : {}),
-    ...(pickedHead ? { '--head-x': `${pickedHead.x}%`, '--head-y': `${pickedHead.y}%` } : {}),
+    '--head-x': `${settings.headX}%`,
+    '--head-y': `${settings.headY}%`,
+    '--head-tilt': `${settings.headTilt}deg`,
+    ...(photoWidth ? { '--perspective': `${orbits.perspectivePx}px` } : {}),
   } as CSSProperties;
+
+  const ready = Boolean(aspect) && photoWidth > 0;
 
   return (
     <div className="hero-portrait">
-      <div className={`hero-stage${aspect ? ' is-ready' : ''}${headDebug ? ' is-debug' : ''}`} style={stageStyle} onClick={pickHead}>
+      <div ref={stageRef} className={`hero-stage${ready ? ' is-ready' : ''}${headDebug ? ' is-debug' : ''}`} style={stageStyle} onClick={pickHead}>
         <img ref={imageRef} className="hero-cutout" src={heroImage} alt="Sourav Barua looking upward" onLoad={(event) => measureImage(event.currentTarget)} />
-        <OrbitingArtifacts />
+        <OrbitingArtifacts orbits={orbits} />
       </div>
-      {headDebug && <div className="head-debug">{pickedHead ? `--head-x: ${pickedHead.x}%;  --head-y: ${pickedHead.y}%;` : 'Click the centre of the head'}</div>}
+      {headDebug && (
+        <div className="head-debug">
+          crown: {settings.headX}% / {settings.headY}%{pickedHint(settings.headX, settings.headY)}
+        </div>
+      )}
+      {showOrbitPanel && <OrbitControlPanel orbits={orbits} />}
     </div>
   );
 }
 
-type OrbitConfig = { radius: number; speed: number; angle: number; tiltX: number; tiltY: number; color: string; size: number };
+/** Small helper for the ?headDebug read-out: have the numbers moved away from the measured crown? */
+function pickedHint(headX: number, headY: number) {
+  const moved = headX !== DEFAULT_SETTINGS.headX || headY !== DEFAULT_SETTINGS.headY;
+  return moved ? '  (click the head to move it · Copy settings in the panel to keep it)' : '  (click the centre of the head to move it)';
+}
 
-// EDIT GUIDE: These are the three orbit rings around the hero's head.
-// radius = ring size, speed = rotation speed, angle = starting point.
-// tiltX/tiltY = ring angle. Change one value at a time to adjust the perspective.
-// The orbit center is controlled in CSS by --head-x and --head-y on .hero-stage.
-// The orbit size on small screens is controlled in CSS by --orbit-scale on .hero-stage.
-const orbitConfigs: OrbitConfig[] = [
-  { radius: 250, speed: 0.018, angle: 0, tiltX: 64, tiltY: -8, color: '#54a0ff', size: 11 },
-  { radius: 195, speed: -0.012, angle: 1.8, tiltX: 58, tiltY: 12, color: '#ffcf56', size: 17 },
-  { radius: 250, speed: 0.008, angle: 3.7, tiltX: 68, tiltY: -18, color: '#ff6b9a', size: 23 },
-];
+// PLAIN ENGLISH: one ring, with the sizes already in pixels.
+// Why the odd transform: the dot lives on the tilted ring plane, so after moving
+// it along the ring we rotate it back by the same tilt (in reverse order) —
+// that keeps every dot facing the camera instead of being squashed by the tilt.
+function OrbitingArtifacts({ orbits }: { orbits: ResolvedOrbits }) {
+  // The animation starts once and runs forever; the newest sizes arrive through
+  // this ref, so resizing never restarts or jumps the animation.
+  const orbitsRef = useRef(orbits);
+  useEffect(() => { orbitsRef.current = orbits; }, [orbits]);
 
-const toRadians = (degrees: number) => degrees * Math.PI / 180;
+  // The dots are found once per ring count — they are direct children of the two orbit layers.
+  const nodesRef = useRef<{ back: HTMLElement[]; front: HTMLElement[] }>({ back: [], front: [] });
+  const collectNodes = (count: number) => {
+    if (nodesRef.current.back.length !== count || nodesRef.current.front.length !== count) {
+      nodesRef.current = {
+        back: Array.from(document.querySelectorAll<HTMLElement>('[data-orbit-node-back]')),
+        front: Array.from(document.querySelectorAll<HTMLElement>('[data-orbit-node-front]')),
+      };
+    }
+    return nodesRef.current;
+  };
 
-// How far a point on the ring (x, y measured from the ring centre, before tilt) sits toward the viewer.
-// Positive = in front of the head, negative = behind it. This matches the CSS transform order
-// used on the ring: rotateX(tiltX) rotateY(tiltY).
-const orbitDepth = (x: number, y: number, tiltX: number, tiltY: number) => {
-  const tx = toRadians(tiltX);
-  const ty = toRadians(tiltY);
-  return y * Math.sin(tx) - x * Math.sin(ty) * Math.cos(tx);
-};
-
-// Cuts a ring in half along the line where its depth is zero, so the far half is drawn behind
-// the head and the near half is drawn in front of it.
-const halfRingClip = ({ radius, tiltX, tiltY }: OrbitConfig, side: 'back' | 'front') => {
-  const tx = toRadians(tiltX);
-  const ty = toRadians(tiltY);
-  const lineX = Math.sin(tx);
-  const lineY = Math.sin(ty) * Math.cos(tx);
-  const length = Math.hypot(lineX, lineY) || 1;
-  const ux = lineX / length;
-  const uy = lineY / length;
-  const sign = side === 'front' ? 1 : -1;
-  const nx = (-uy) * sign;
-  const ny = ux * sign;
-  const reach = radius * 2 + 4;
-  const points = [
-    [radius + ux * reach, radius + uy * reach],
-    [radius - ux * reach, radius - uy * reach],
-    [radius - ux * reach + nx * reach, radius - uy * reach + ny * reach],
-    [radius + ux * reach + nx * reach, radius + uy * reach + ny * reach],
-  ];
-  return `polygon(${points.map(([px, py]) => `${px.toFixed(1)}px ${py.toFixed(1)}px`).join(', ')})`;
-};
-
-function OrbitingArtifacts() {
   useEffect(() => {
     const startTime = performance.now();
-    const backOrbitNodes = Array.from(document.querySelectorAll<HTMLElement>('[data-orbit-node-back]'));
-    const frontOrbitNodes = Array.from(document.querySelectorAll<HTMLElement>('[data-orbit-node-front]'));
     let animationFrame = 0;
     const animate = (now: number) => {
-      const elapsed = now - startTime;
-      orbitConfigs.forEach((config, index) => {
-        const backNode = backOrbitNodes[index];
-        const frontNode = frontOrbitNodes[index];
+      const { rings } = orbitsRef.current;
+      const { back, front } = collectNodes(rings.length);
+      const seconds = (now - startTime) / 1000;
+      rings.forEach((resolved, index) => {
+        const backNode = back[index];
+        const frontNode = front[index];
         if (!backNode || !frontNode) return;
-        const angle = config.angle + elapsed * config.speed / 65;
-        const x = Math.cos(angle) * config.radius;
-        const y = Math.sin(angle) * config.radius;
-        const depth = orbitDepth(x, y, config.tiltX, config.tiltY);
+        const { ring, radiusPx } = resolved;
+        const angle = ring.startAngle + seconds * ring.speed;
+        const x = Math.cos(toRadians(angle)) * radiusPx;
+        const y = Math.sin(toRadians(angle)) * radiusPx;
+        const depth = orbitDepth(x, y, ring.tiltX, ring.tiltY);
+        // Dots on the far side of the ring are drawn a little smaller, as if further away.
         const scale = Math.min(.94, Math.max(.48, 1 + depth / 1000));
-        // Counter-rotation (reverse order of the ring's rotation) keeps each dot facing the viewer.
-        const transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) rotateY(${-config.tiltY}deg) rotateX(${-config.tiltX}deg) scale(${scale})`;
+        const transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) rotateY(${-ring.tiltY}deg) rotateX(${-ring.tiltX}deg) scale(${scale})`;
         backNode.style.transform = transform;
         frontNode.style.transform = transform;
         backNode.style.opacity = depth < 0 ? '1' : '0';
@@ -294,25 +326,29 @@ function OrbitingArtifacts() {
   // The back layer sits behind the cutout (z-index 1) and the front layer in front of it (z-index 3).
   // Both are direct children of .hero-stage so they can sandwich the image.
   return <>
-    <OrbitLayer side="back" />
-    <OrbitLayer side="front" />
+    <OrbitLayer side="back" orbits={orbits} />
+    <OrbitLayer side="front" orbits={orbits} />
   </>;
 }
 
-function OrbitLayer({ side }: { side: 'back' | 'front' }) {
+function OrbitLayer({ side, orbits }: { side: 'back' | 'front'; orbits: ResolvedOrbits }) {
   return <div className={side === 'back' ? 'head-orbits-back' : 'head-orbits-front'} aria-hidden="true">
-    {orbitConfigs.map((config, index) => (
+    {orbits.rings.map((resolved) => (
       <span
-        key={`${side}-${index}`}
+        key={`${side}-${resolved.ring.name}`}
         className="orbit-plane"
-        style={{ width: config.radius * 2, height: config.radius * 2, transform: `translate(-50%, -50%) rotateX(${config.tiltX}deg) rotateY(${config.tiltY}deg)` }}
+        style={{
+          width: resolved.spanPx,
+          height: resolved.spanPx,
+          transform: `translate(-50%, -50%) rotateX(${resolved.ring.tiltX}deg) rotateY(${resolved.ring.tiltY}deg)`,
+        }}
       >
-        <span className="orbit-ring" style={{ clipPath: halfRingClip(config, side) }} />
+        <span className="orbit-ring" style={{ clipPath: side === 'back' ? resolved.backClip : resolved.frontClip }} />
         <span
           data-orbit-node-back={side === 'back' ? '' : undefined}
           data-orbit-node-front={side === 'front' ? '' : undefined}
           className="satellite"
-          style={{ width: config.size, height: config.size, backgroundColor: config.color, boxShadow: `0 0 ${config.size}px ${config.color}` }}
+          style={{ width: resolved.dotPx, height: resolved.dotPx, backgroundColor: resolved.ring.color, boxShadow: `0 0 ${resolved.dotPx}px ${resolved.ring.color}` }}
         />
       </span>
     ))}
