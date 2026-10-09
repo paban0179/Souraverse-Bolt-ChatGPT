@@ -88,6 +88,11 @@ the left on purpose: the portrait and its orbits are on the right, so the panel 
 you are tuning. Press **Hide** in its title bar to fold it down to a single strip when you want an
 unobstructed look, and **Open** to bring it back.
 
+The panel is a **solid, top-most layer**: it is mounted with a portal straight onto `<body>` and styled
+with a fully opaque background and the highest z-index on the page, so no hero text, image or navigation
+element can show through it, sit over it, or steal a click meant for a slider. Where it overlaps the hero
+copy, the panel simply wins.
+
 It carries a control for every knob above, plus a read-out of the numbers measured at runtime: the
 photo's real width in pixels, each ring's radius and dot size in pixels, and the derived camera
 distance. It is development-only: without the query parameter it never renders.
@@ -115,6 +120,10 @@ Edits are **not** saved anywhere. A refresh always returns to whatever is writte
 One safety net while you experiment: if the camera distance is set smaller than the widest ring, that
 ring would pass through the camera and the projection would turn inside-out, so the panel pulls the
 camera back to just outside the widest ring and shows a note saying it did. Nothing else is limited.
+
+**Saved preset.** A tuned look captured from the panel lives in `ORBIT-SETTINGS-PRESET.md` at the repo
+root — paste its block over `DEFAULT_SETTINGS` in `src/orbitControls.ts` to restore it. It is kept as a
+reference only; the site ships the measured defaults until you say otherwise.
 
 ---
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   resetOrbitSettings,
   setOrbitRing,
@@ -18,6 +19,11 @@ import {
    of the screen. It is deliberately on the left: the hero portrait and its
    orbits sit on the right, so the panel never covers the thing you are tuning.
    Press "Hide" to fold it down to its title bar when you want a clean look.
+
+   The panel is mounted with a PORTAL straight onto <body> and carries a solid,
+   fully opaque background with the highest z-index on the page. Nothing — no
+   hero text, no image, no navigation — can sit over it or steal its clicks, and
+   you never see the page through it.
 
    EVERY SLIDER GOES THE FULL RANGE. The tilt and axis sliders run the whole
    way round the circle (-360° to 360°), the crown can be pushed off the photo
@@ -135,7 +141,11 @@ export function OrbitControlPanel({ orbits }: { orbits: ResolvedOrbits }) {
     }
   };
 
-  return (
+  // PORTAL: mounting onto <body> takes the panel out of the hero's stacking
+  // context, so its z-index competes at the top level of the page. Rendered inline
+  // (inside .hero-portrait) the panel was trapped under the hero copy, and the
+  // translucent background let that text show through and block interaction.
+  return createPortal(
     <aside className={`ocp${collapsed ? ' is-collapsed' : ''}`} aria-label="Orbit control panel">
       <header className="ocp-head">
         <strong>Orbit control panel</strong>
@@ -214,7 +224,8 @@ export function OrbitControlPanel({ orbits }: { orbits: ResolvedOrbits }) {
           </pre>
         </>
       )}
-    </aside>
+    </aside>,
+    document.body,
   );
 }
 
