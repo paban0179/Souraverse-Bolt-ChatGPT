@@ -1,16 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
-import OrbitControlPanel from '@/OrbitControlPanel';
-import {
-  DEFAULT_SETTINGS,
-  orbitDepth,
-  resolveOrbits,
-  setOrbitSettings,
-  showOrbitPanel,
-  toRadians,
-  useOrbitSettings,
-  type ResolvedOrbits,
-} from '@/orbitControls';
+import HeroPortrait from '@/HeroPortrait';
 
 // EDIT GUIDE: Replace this path only if you want to use a different cutout image.
 const heroImage = '/images/Hero-Cutout.png';
@@ -123,12 +113,11 @@ function App() {
       {/* EDIT GUIDE: Hero text can be edited directly inside this section. */}
       <section className="hero section-pad" id="top">
         <div className="hero-copy">
-          <p className="eyebrow">Portfolio / Senior Visualizer</p>
-          <h1>Sourav Barua</h1>
-          <h2>Senior Visualizer / Art Direction</h2>
+          <h1>Sourav<br />Barua</h1>
+          <p className="hero-role">Senior Visualizer / Art Direction</p>
           <p className="hero-intro">Form is never neutral. I design with the weight of meaning — not just the grammar of aesthetics.</p>
         </div>
-        <HeroPortrait />
+        <HeroPortrait src="/images/Darkmode Hero Cutout full copy.webp" />
         <button className="scroll-cue" onClick={() => scrollTo('about')}>Scroll <ArrowDown size={18} /></button>
       </section>
 
@@ -175,185 +164,6 @@ function App() {
 }
 
 type Project = (typeof projects)[number];
-
-// EDIT GUIDE (HERO CUTOUT + ORBITS):
-// You almost certainly do NOT need to touch this file to change the orbits.
-// Every knob — where the rings are centred, how big they are, how fast they
-// spin, how the head's lean is applied and the camera distance — lives in
-// src/orbitControls.ts, which is written in plain English. The walk-through is
-// ORBIT-CUSTOMIZATION.md at the repo root.
-//
-// What this file does:
-//   1. .hero-stage is ONE box whose shape always matches the PNG (the aspect
-//      ratio is read from the file), so the orbit centre is a percentage of the
-//      image itself and can never drift off the head.
-//   2. A ResizeObserver measures that box's real width in CSS pixels and hands
-//      it to resolveOrbits(); orbitControls.ts stores every size as a % of that
-//      width, so the rings keep their proportions on any screen.
-//   3. The crown position, the head's 6.6° lean and the camera distance are
-//      published to the CSS as --head-x / --head-y / --head-tilt / --perspective.
-//
-// Re-measuring the crown by hand: add ?headDebug to the URL and click the middle
-// of the head. The click writes the new percentages into the live settings.
-// Tuning every number live: add ?orbitPanel to the URL.
-const headDebug = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('headDebug');
-
-const roundToOneDecimal = (value: number) => Math.round(value * 10) / 10;
-
-function HeroPortrait() {
-  const imageRef = useRef<HTMLImageElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const [aspect, setAspect] = useState<number | null>(null);
-  const [photoWidth, setPhotoWidth] = useState(0);
-  const settings = useOrbitSettings();
-  const orbits = useMemo(() => resolveOrbits(settings, photoWidth), [settings, photoWidth]);
-
-  const measureImage = (image: HTMLImageElement | null) => {
-    if (image && image.naturalWidth && image.naturalHeight) setAspect(image.naturalWidth / image.naturalHeight);
-  };
-
-  // Covers the case where the image was already cached and finished loading before React attached onLoad.
-  useEffect(() => { measureImage(imageRef.current); }, []);
-
-  // PLAIN ENGLISH: this is the measurement everything else is built on. The
-  // observer reports the rendered width of the cutout box in CSS pixels; every
-  // ring radius, dot size and the camera distance in orbitControls.ts is a
-  // percentage of this number, so resizing the window (or rotating a phone)
-  // re-lays the orbits out instead of stretching them.
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-    const observer = new ResizeObserver(([entry]) => setPhotoWidth(entry.contentRect.width));
-    observer.observe(stage);
-    // ResizeObserver fires immediately, but this keeps the first paint correct too.
-    setPhotoWidth(stage.getBoundingClientRect().width);
-    return () => observer.disconnect();
-  }, []);
-
-  const pickHead = (event: MouseEvent<HTMLDivElement>) => {
-    if (!headDebug) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    setOrbitSettings({
-      headX: roundToOneDecimal(((event.clientX - rect.left) / rect.width) * 100),
-      headY: roundToOneDecimal(((event.clientY - rect.top) / rect.height) * 100),
-    });
-  };
-
-  const stageStyle = {
-    ...(aspect ? { '--hero-aspect': aspect } : {}),
-    '--head-x': `${settings.headX}%`,
-    '--head-y': `${settings.headY}%`,
-    '--head-tilt': `${settings.headTilt}deg`,
-    ...(photoWidth ? { '--perspective': `${orbits.perspectivePx}px` } : {}),
-  } as CSSProperties;
-
-  const ready = Boolean(aspect) && photoWidth > 0;
-
-  return (
-    <div className="hero-portrait">
-      <div ref={stageRef} className={`hero-stage${ready ? ' is-ready' : ''}${headDebug ? ' is-debug' : ''}`} style={stageStyle} onClick={pickHead}>
-        <img ref={imageRef} className="hero-cutout" src={heroImage} alt="Sourav Barua looking upward" onLoad={(event) => measureImage(event.currentTarget)} />
-        <OrbitingArtifacts orbits={orbits} />
-      </div>
-      {headDebug && (
-        <div className="head-debug">
-          crown: {settings.headX}% / {settings.headY}%{pickedHint(settings.headX, settings.headY)}
-        </div>
-      )}
-      {showOrbitPanel && <OrbitControlPanel orbits={orbits} />}
-    </div>
-  );
-}
-
-/** Small helper for the ?headDebug read-out: have the numbers moved away from the measured crown? */
-function pickedHint(headX: number, headY: number) {
-  const moved = headX !== DEFAULT_SETTINGS.headX || headY !== DEFAULT_SETTINGS.headY;
-  return moved ? '  (click the head to move it · Copy settings in the panel to keep it)' : '  (click the centre of the head to move it)';
-}
-
-// PLAIN ENGLISH: one ring, with the sizes already in pixels.
-// Why the odd transform: the dot lives on the tilted ring plane, so after moving
-// it along the ring we rotate it back by the same tilt (in reverse order) —
-// that keeps every dot facing the camera instead of being squashed by the tilt.
-function OrbitingArtifacts({ orbits }: { orbits: ResolvedOrbits }) {
-  // The animation starts once and runs forever; the newest sizes arrive through
-  // this ref, so resizing never restarts or jumps the animation.
-  const orbitsRef = useRef(orbits);
-  useEffect(() => { orbitsRef.current = orbits; }, [orbits]);
-
-  // The dots are found once per ring count — they are direct children of the two orbit layers.
-  const nodesRef = useRef<{ back: HTMLElement[]; front: HTMLElement[] }>({ back: [], front: [] });
-  const collectNodes = (count: number) => {
-    if (nodesRef.current.back.length !== count || nodesRef.current.front.length !== count) {
-      nodesRef.current = {
-        back: Array.from(document.querySelectorAll<HTMLElement>('[data-orbit-node-back]')),
-        front: Array.from(document.querySelectorAll<HTMLElement>('[data-orbit-node-front]')),
-      };
-    }
-    return nodesRef.current;
-  };
-
-  useEffect(() => {
-    const startTime = performance.now();
-    let animationFrame = 0;
-    const animate = (now: number) => {
-      const { rings } = orbitsRef.current;
-      const { back, front } = collectNodes(rings.length);
-      const seconds = (now - startTime) / 1000;
-      rings.forEach((resolved, index) => {
-        const backNode = back[index];
-        const frontNode = front[index];
-        if (!backNode || !frontNode) return;
-        const { ring, radiusPx } = resolved;
-        const angle = ring.startAngle + seconds * ring.speed;
-        const x = Math.cos(toRadians(angle)) * radiusPx;
-        const y = Math.sin(toRadians(angle)) * radiusPx;
-        const depth = orbitDepth(x, y, ring.tiltX, ring.tiltY);
-        // Dots on the far side of the ring are drawn a little smaller, as if further away.
-        const scale = Math.min(.94, Math.max(.48, 1 + depth / 1000));
-        const transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) rotateY(${-ring.tiltY}deg) rotateX(${-ring.tiltX}deg) scale(${scale})`;
-        backNode.style.transform = transform;
-        frontNode.style.transform = transform;
-        backNode.style.opacity = depth < 0 ? '1' : '0';
-        frontNode.style.opacity = depth >= 0 ? '1' : '0';
-      });
-      animationFrame = requestAnimationFrame(animate);
-    };
-    animationFrame = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(animationFrame);
-  }, []);
-
-  // The back layer sits behind the cutout (z-index 1) and the front layer in front of it (z-index 3).
-  // Both are direct children of .hero-stage so they can sandwich the image.
-  return <>
-    <OrbitLayer side="back" orbits={orbits} />
-    <OrbitLayer side="front" orbits={orbits} />
-  </>;
-}
-
-function OrbitLayer({ side, orbits }: { side: 'back' | 'front'; orbits: ResolvedOrbits }) {
-  return <div className={side === 'back' ? 'head-orbits-back' : 'head-orbits-front'} aria-hidden="true">
-    {orbits.rings.map((resolved) => (
-      <span
-        key={`${side}-${resolved.ring.name}`}
-        className="orbit-plane"
-        style={{
-          width: resolved.spanPx,
-          height: resolved.spanPx,
-          transform: `translate(-50%, -50%) rotateX(${resolved.ring.tiltX}deg) rotateY(${resolved.ring.tiltY}deg)`,
-        }}
-      >
-        <span className="orbit-ring" style={{ clipPath: side === 'back' ? resolved.backClip : resolved.frontClip }} />
-        <span
-          data-orbit-node-back={side === 'back' ? '' : undefined}
-          data-orbit-node-front={side === 'front' ? '' : undefined}
-          className="satellite"
-          style={{ width: resolved.dotPx, height: resolved.dotPx, backgroundColor: resolved.ring.color, boxShadow: `0 0 ${resolved.dotPx}px ${resolved.ring.color}` }}
-        />
-      </span>
-    ))}
-  </div>;
-}
 
 function ProjectCard({ project }: { project: Project }) {
   return <article className="project-card"><div className="project-image"><img src={project.image} alt="" /><span className="year-pill">{project.year}</span><button aria-label={`View ${project.title}`} className="project-arrow"><ArrowUpRight size={22} /></button></div><h3>{project.title}</h3><p>{project.description}</p><div className="tags">{project.tags.map((tag) => <span key={tag}>{tag}</span>)}</div></article>;

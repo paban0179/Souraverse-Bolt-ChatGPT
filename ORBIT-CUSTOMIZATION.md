@@ -1,6 +1,8 @@
 # Orbit customisation — the plain-English guide
 
-The hero portrait has three tilted rings around the head, each carrying one coloured dot.
+The landing portrait uses one violet particle orbit. The particles revolve and part near a mouse or pen pointer. Reduced motion shows a still ring. Use `?orbitPanel` for live tuning and `?headDebug` to move the centre.
+
+The notes below document the earlier three-ring version. Refer to `DEFAULT_SETTINGS` in `src/orbitControls.ts` for the current settings and `src/HeroPortrait.tsx` for the renderer.
 This guide explains where every number comes from and how to change it **without breaking
 the effect on other screens**.
 

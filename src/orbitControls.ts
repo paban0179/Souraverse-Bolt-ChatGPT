@@ -1,68 +1,8 @@
 import { useSyncExternalStore } from 'react';
 
-/* ============================================================================
-   ORBIT CONTROL PANEL — the ONE place that decides how the hero orbits behave.
-   ============================================================================
-
-   ---------------------------------------------------------------------------
-   PLAIN-ENGLISH GUIDE (read this before changing a number)
-   ---------------------------------------------------------------------------
-
-   WHAT YOU SEE ON THE PAGE
-     Three tilted rings circle the hero portrait. Each ring carries one coloured
-     dot ("satellite"). A ring is cut in half where it passes behind the head:
-     the far half is painted behind the cutout, the near half in front of it, so
-     the dot really disappears behind the head and comes back out.
-
-   THE TWO NUMBERS THAT WERE MEASURED FROM THE PHOTO
-     1. THE CROWN — where the rings are centred. The cutout is 739 x 1179 px.
-        Measuring the top of the silhouette puts the crown of the head at
-        x = 51.8% of the photo's WIDTH and y = 6.8% of the photo's HEIGHT.
-        Every ring hangs off that single point (see DEFAULT_SETTINGS below).
-     2. THE LEAN — how much the head is tilted. The head leans 6.6 degrees to
-        the side, so the whole orbit system is rotated by the same 6.6 degrees
-        (`--head-tilt` in the CSS) and the rings stay parallel to the head
-        instead of looking pasted on.
-
-   WHY EVERYTHING IS A PERCENTAGE
-     Ring sizes and dot sizes are written as a % of the PHOTO'S WIDTH, and the
-     perspective is written as "how many photo widths away the camera is".
-     A ResizeObserver in App.tsx measures the real rendered width of the photo
-     in CSS pixels and calls resolveOrbits() below, which turns these
-     percentages into pixels. That is why the rings keep their proportions on
-     every screen, phone included — nothing here is a hard-coded pixel value.
-
-   HOW TO CHANGE SOMETHING
-     * Quick + visual: open the site with ?orbitPanel in the URL. The panel on
-       the left edge edits these same settings live and copies the result out.
-     * Permanent: edit DEFAULT_SETTINGS below (or press "Copy settings" in the
-       panel and paste the block over DEFAULT_SETTINGS).
-     * Re-measuring the crown by hand: open the site with ?headDebug and click
-       the middle of the head; the readout shows the two percentages.
-     * A fuller walk-through lives in ORBIT-CUSTOMIZATION.md at the repo root.
-
-   Units used by the settings
-     headX / headY ....... position of the crown, in % of the photo (% of width
-                          for X, % of height for Y — same as CSS left/top).
-     headTilt ............ rotation of the whole orbit system, in degrees.
-     perspective ......... camera distance, in photo widths (1.8 = the camera
-                          sits 1.8 photo widths away — smaller = stronger 3D).
-     scale ............... master size switch, 1 = the sizes written below.
-     radiusPercent ....... ring radius, % of the photo's width.
-     dotPercent .......... dot diameter, % of the photo's width.
-     speed ............... travel speed of the dot, in degrees per second.
-                           Positive = clockwise on screen, negative = the other way.
-     startAngle .......... where the dot starts, in degrees (0 = right side).
-     tiltX / tiltY ....... how the ring is tipped over, in degrees. X = away
-                           from the viewer (bigger X = flatter ring), Y = the
-                           side tilt. Keep tiltX between 45 and 80 for the
-                           "planet rings" look; 90 would be a flat line, 0 a
-                           full circle straight at the camera.
-     color ............... the dot's colour (the CSS lightens the ring line).
-
-   IMPORTANT: one ring at a time. Change radiusPercent, then dotPercent, then
-   tiltX/tiltY. Changing several at once makes it hard to see what moved.
-   ========================================================================== */
+// The hero renderer and development panel share these settings.
+// Position is relative to the cutout and sizes are percentages of its width.
+// Use ?orbitPanel to tune and ?headDebug to pick the orbit centre.
 
 /** One ring around the head. All the sizes are percentages of the photo width. */
 export type OrbitRing = {
@@ -70,17 +10,17 @@ export type OrbitRing = {
   name: string;
   /** Ring radius, as a % of the photo's width. */
   radiusPercent: number;
-  /** Satellite dot diameter, as a % of the photo's width. */
+  /** Nominal particle diameter, as a % of the photo's width. */
   dotPercent: number;
-  /** Dot travel speed in degrees per second (negative spins the other way). */
+  /** Particle travel speed in degrees per second (negative spins the other way). */
   speed: number;
-  /** Where the dot starts on the ring, in degrees (0 = right-hand side). */
+  /** Initial rotation of the particles on the ring, in degrees (0 = right-hand side). */
   startAngle: number;
   /** Ring tip away from the viewer, in degrees (larger = flatter ellipse). */
   tiltX: number;
   /** Ring tip towards the viewer's left/right, in degrees. */
   tiltY: number;
-  /** Dot colour. */
+  /** Main particle colour. */
   color: string;
 };
 
@@ -114,24 +54,15 @@ export const MEASURED_LEAN_DEG = 6.6;
    THE SETTINGS — this is the block you edit (or paste over from the panel).
    ------------------------------------------------------------------------ */
 
-// TUNED IN THE PANEL (?orbitPanel) on the DEMO Hero-Cutout.png. The crown below
-// (49% / 26%) and the 0° tilt belong to that photo — they are NOT the measured
-// values in MEASURED_CROWN / MEASURED_LEAN_DEG above. When the final hero image
-// replaces the demo one: re-measure the crown with ?headDebug, then start from
-// the archived block in ORBIT-SETTINGS-TUNED.md (repo root) and re-tune. The
-// ring radii, tilts, speeds and colours below are the starting point to keep.
+// Tuned for the granular orbit around the hero cutout.
 export const DEFAULT_SETTINGS: OrbitSettings = {
-  headX: 49,
-  headY: 26,
-  headTilt: 0,
-  perspective: 3,
+  headX: 51.5,
+  headY: 12.7,
+  headTilt: 20,
+  perspective: 4.2,
   scale: 1,
   rings: [
-    // radiusPercent / dotPercent are read against the photo's width, so these
-    // three rings keep their proportions from a phone up to a 4K screen.
-    { name: 'Blue ring', radiusPercent: 50, dotPercent: 2, speed: 16, startAngle: 0, tiltX: 132, tiltY: 45, color: '#54a0ff' },
-    { name: 'Amber ring', radiusPercent: 50, dotPercent: 3, speed: -10.6, startAngle: 103, tiltX: 119, tiltY: 15, color: '#ffcf56' },
-    { name: 'Pink ring', radiusPercent: 50, dotPercent: 4.2, speed: 7.1, startAngle: 212, tiltX: 124, tiltY: 28, color: '#ff6b9a' },
+    { name: 'Violet orbit', radiusPercent: 46, dotPercent: 0.31, speed: 6.5, startAngle: 0, tiltX: -76, tiltY: 0, color: '#b8b2ff' },
   ],
 };
 
@@ -147,61 +78,13 @@ const cloneSettings = (settings: OrbitSettings): OrbitSettings => ({
   rings: settings.rings.map((ring) => ({ ...ring })),
 });
 
-/**
- * How far a point on the ring (x, y = offset from the ring centre, measured on
- * the ring itself) sits toward the viewer. Positive = in front of the head,
- * negative = behind it. Matches the CSS transform order
- * `rotateX(tiltX) rotateY(tiltY)` used on the ring plane.
- */
-export const orbitDepth = (x: number, y: number, tiltX: number, tiltY: number) => {
-  const tx = toRadians(tiltX);
-  const ty = toRadians(tiltY);
-  return y * Math.sin(tx) - x * Math.sin(ty) * Math.cos(tx);
-};
-
-/**
- * Cuts a ring in half along the line where its depth is zero, so the far half
- * can be drawn behind the head and the near half in front of it.
- * `radiusPx` is the ring's radius in CSS pixels (from resolveOrbits below).
- */
-export const halfRingClip = (tiltX: number, tiltY: number, radiusPx: number, side: 'back' | 'front') => {
-  const tx = toRadians(tiltX);
-  const ty = toRadians(tiltY);
-  const lineX = Math.sin(tx);
-  const lineY = Math.sin(ty) * Math.cos(tx);
-  const length = Math.hypot(lineX, lineY);
-  // No tilt at all (0°, or a full 180° on both axes): the ring faces the camera as a
-  // plain circle, so there is no front/back split to cut along. The whole ring is drawn
-  // in the front layer and the back layer draws nothing — otherwise the clip polygon
-  // would collapse to a single point and the ring would vanish.
-  if (length < 1e-6) return side === 'front' ? 'none' : 'polygon(0px 0px, 0px 0px, 0px 0px)';
-  const ux = lineX / length;
-  const uy = lineY / length;
-  const sign = side === 'front' ? 1 : -1;
-  const nx = -uy * sign;
-  const ny = ux * sign;
-  const reach = radiusPx * 2 + 4;
-  const points = [
-    [radiusPx + ux * reach, radiusPx + uy * reach],
-    [radiusPx - ux * reach, radiusPx - uy * reach],
-    [radiusPx - ux * reach + nx * reach, radiusPx - uy * reach + ny * reach],
-    [radiusPx + ux * reach + nx * reach, radiusPx + uy * reach + ny * reach],
-  ];
-  return `polygon(${points.map(([px, py]) => `${px.toFixed(1)}px ${py.toFixed(1)}px`).join(', ')})`;
-};
-
 /** One ring with every percentage already turned into CSS pixels. */
 export type ResolvedOrbit = {
   ring: OrbitRing;
   /** Ring radius in CSS pixels. */
   radiusPx: number;
-  /** Dot diameter in CSS pixels. */
+  /** Nominal particle diameter in CSS pixels. */
   dotPx: number;
-  /** Diameter of the 2D ring plane in CSS pixels (radius x 2). */
-  spanPx: number;
-  /** Overflow-safe clip paths for the half of the ring drawn behind/in front of the head. */
-  backClip: string;
-  frontClip: string;
 };
 
 export type ResolvedOrbits = {
@@ -219,7 +102,7 @@ export type ResolvedOrbits = {
 
 /**
  * Turns the percentages in `settings` into the pixels the renderer draws with.
- * `photoWidth` comes from the ResizeObserver in App.tsx — it is the real,
+ * `photoWidth` comes from the ResizeObserver in HeroPortrait.tsx — it is the real,
  * rendered width of the hero cutout, so a resize (or a phone rotation) simply
  * produces new numbers here and everything stays in proportion.
  */
@@ -229,7 +112,7 @@ export const resolveOrbits = (settings: OrbitSettings, photoWidth: number): Reso
   // CSS variables) stay tidy — 973.8px instead of 973.8000000000001px.
   const px = (value: number) => Math.round(value * 100) / 100;
   const requestedPerspectivePx = px(photoWidth * settings.perspective);
-  // SAFETY NET for the full-range sliders: CSS divides by (perspective - depth), so if a
+  // SAFETY NET for the full-range sliders: The renderer divides by (perspective - depth), so if a
   // ring could reach level with the camera the projection flips inside-out and the dots
   // fly off screen. Pulling the camera back to just outside the widest ring keeps every
   // setting usable; the panel says so when it happens.
@@ -247,9 +130,6 @@ export const resolveOrbits = (settings: OrbitSettings, photoWidth: number): Reso
             ring,
             radiusPx,
             dotPx: px((ring.dotPercent / 100) * scale),
-            spanPx: radiusPx * 2,
-            backClip: halfRingClip(ring.tiltX, ring.tiltY, radiusPx, 'back'),
-            frontClip: halfRingClip(ring.tiltX, ring.tiltY, radiusPx, 'front'),
           };
         })
       : [],
@@ -286,7 +166,7 @@ export const setOrbitSettings = (patch: Partial<OrbitSettings>) => {
   notify();
 };
 
-/** Change one ring only — keeps the other two exactly as they are. */
+/** Change one ring while preserving the other settings. */
 export const setOrbitRing = (index: number, patch: Partial<OrbitRing>) => {
   currentSettings = {
     ...currentSettings,

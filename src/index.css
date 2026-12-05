@@ -48,43 +48,8 @@ h1, h2, .section-copy h2 span, .section-heading h2 { color: #3855e8; }
 h1 { margin-bottom: 0; font-size: clamp(4.4rem, 8.6vw, 9.2rem); font-weight: 700; line-height: .9; }
 .hero h2 { margin: 1.7rem 0 2.4rem; color: #5b88b2; font-size: clamp(1.35rem, 2.8vw, 2.8rem); font-weight: 600; line-height: 1.15; letter-spacing: -.045em; }
 .hero-intro { max-width: 620px; color: #ffeddf; font-size: clamp(1.15rem, 1.75vw, 1.9rem); line-height: 1.45; }
-.hero-portrait { position: absolute; inset: 0 0 -10% 55%; z-index: 2; display: flex; justify-content: center; overflow: visible; }
-/* The cutout is shown raw: no colour wash and no gradient veil over it. Its own soft bottom fade is
-   baked into the PNG (alpha runs from 254 at y=900 to 0 at y=1100), so no extra mask is needed here. */
-
-/* EDIT GUIDE (HERO CUTOUT + ORBITS):
-   .hero-stage is ONE box that holds the cutout image AND both orbit layers.
-   Its shape is always identical to the PNG (App.tsx reads the aspect ratio from the file),
-   so the orbit centre is just a percentage of the image and stays on the head at every screen size.
-   The four variables below are published by App.tsx from src/orbitControls.ts — the plain-English
-   guide to the numbers themselves is in that file and in ORBIT-CUSTOMIZATION.md.
-   --box-w / --box-h / --box-right = the space the cutout may occupy (width min(57vw, 930px), height 96vh, right 8%).
-   --head-x / --head-y  = centre of the orbit system: the measured crown, in % of the image
-                          (x across the width, y down the height). Use ?headDebug to re-measure.
-   --head-tilt          = the head's measured 6.6° lean; both orbit layers are spun by it.
-   --perspective        = camera distance in px, derived from the measured photo width (1.8 x width). */
-.hero-stage { --box-w: min(57vw, 930px); --box-h: 96vh; --box-right: 8%; --hero-aspect: .6268; /* 739 / 1179 = the real Hero-Cutout.png ratio, so nothing jumps before onLoad measures it */ --head-x: 51.8%; --head-y: 6.8%; --head-tilt: 6.6deg; --perspective: 1000px; position: absolute; z-index: 2; bottom: 0; width: min(var(--box-w), calc(var(--box-h) * var(--hero-aspect))); aspect-ratio: var(--hero-aspect); right: calc(var(--box-right) + (var(--box-w) - min(var(--box-w), calc(var(--box-h) * var(--hero-aspect)))) / 2); }
-/* EDIT GUIDE: the ring radii, dot sizes and the camera distance are NOT here on purpose.
-   They are percentages of the measured photo width in src/orbitControls.ts and arrive as
-   inline pixel values, so there is exactly one place to tune them.
-   No glow/shadow on the cutout — it sits on the background circles exactly as it is. */
-.hero-stage img { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom center; }
-.hero-stage.is-debug { cursor: crosshair; }
 .head-debug { position: fixed; z-index: 30; left: 110px; bottom: 24px; padding: 10px 14px; border-radius: 8px; background: #25272b; border: 1px solid rgba(255,237,223,.25); color: #ffeddf; font: 600 .8rem/1.2 monospace; pointer-events: none; }
 
-/* Both layers share the same anchor: the measured crown (--head-x / --head-y), and both are spun by the
-   head's measured lean (--head-tilt), so the rings stay parallel to the tilted head instead of looking pasted on.
-   Each layer gets its own perspective (--perspective, derived from the measured photo width), so the back layer
-   (z-index 1) sits behind the cutout (z-index 2) and the front layer (z-index 3) in front of it. */
-.head-orbits-back, .head-orbits-front { position: absolute; top: var(--head-y); left: var(--head-x); width: 0; height: 0; perspective: var(--perspective); transform-style: preserve-3d; transform: rotate(var(--head-tilt)); pointer-events: none; visibility: hidden; }
-.hero-stage.is-ready .head-orbits-back, .hero-stage.is-ready .head-orbits-front { visibility: visible; }
-.head-orbits-back { z-index: 1; }
-.head-orbits-front { z-index: 3; }
-/* .orbit-plane is the tilted flat disc (set inline in App.tsx); the ring line and the dot both live on it. */
-.orbit-plane { position: absolute; top: 0; left: 0; transform-style: preserve-3d; }
-.orbit-ring { position: absolute; inset: 0; border: 1px solid rgba(91,136,178,.3); border-radius: 50%; }
-.head-orbits-front .orbit-ring { border-color: rgba(91,136,178,.55); }
-.satellite { position: absolute; top: 50%; left: 50%; border-radius: 50%; transform-style: flat; backface-visibility: visible; transition: opacity .08s linear; }
 .scroll-cue { position: absolute; z-index: 4; bottom: 4rem; left: max(15vw, 210px); display: flex; align-items: center; gap: 12px; color: #ffeddf; text-transform: uppercase; letter-spacing: .14em; font-size: .75rem; }
 .scroll-cue svg { animation: bob 1.8s ease-in-out infinite; }
 .split-section { min-height: 100vh; display: grid; grid-template-columns: minmax(300px, 1fr) minmax(320px, 1.2fr); align-items: center; gap: 9vw; padding-left: max(13vw, 180px); }
@@ -127,12 +92,54 @@ h1 { margin-bottom: 0; font-size: clamp(4.4rem, 8.6vw, 9.2rem); font-weight: 700
 .footer-bottom button { display: flex; align-items: center; gap: 8px; }
 @keyframes bob { 50% { transform: translateY(7px); } }
 @keyframes marquee { to { transform: translateX(-50%); } }
-@media (max-width: 800px) { .section-pad { padding: 6rem 24px; } .side-nav { width: 54px; padding: 24px 0; } .side-links { gap: 10px; } .side-link { font-size: .45rem; } .side-link span, .side-year { display: none; } .hero { min-height: 850px; align-items: flex-start; padding: 31vh 24px 6rem 82px; } .hero-copy { width: 100%; } .hero-portrait { inset: 10% -24% 0 15%; opacity: .72; } .hero-stage { --box-w: 100%; --box-h: 85vh; --box-right: 0%; } .scroll-cue { left: 82px; bottom: 3rem; } .split-section, .work, .archive, .footer { padding-left: 82px; } .split-section { min-height: auto; display: flex; flex-direction: column; align-items: stretch; gap: 3rem; } .section-image { height: 480px; order: 2; } .section-copy { order: 1; } .project-grid { grid-template-columns: 1fr; gap: 56px; } .project-image { height: min(62vw, 310px); } .brand-track { gap: 30px; } .footer { min-height: 620px; } }
+@media (max-width: 800px) { .section-pad { padding: 6rem 24px; } .side-nav { width: 54px; padding: 24px 0; } .side-links { gap: 10px; } .side-link { font-size: .45rem; } .side-link span, .side-year { display: none; } .hero { min-height: 850px; align-items: flex-start; padding: 31vh 24px 6rem 82px; } .hero-copy { width: 100%; } .scroll-cue { left: 82px; bottom: 3rem; } .split-section, .work, .archive, .footer { padding-left: 82px; } .split-section { min-height: auto; display: flex; flex-direction: column; align-items: stretch; gap: 3rem; } .section-image { height: 480px; order: 2; } .section-copy { order: 1; } .project-grid { grid-template-columns: 1fr; gap: 56px; } .project-image { height: min(62vw, 310px); } .brand-track { gap: 30px; } .footer { min-height: 620px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }
 
-#top h1 { font-size: 75px; }
-#top h2 { font-size: 30px; }
-#top .hero-intro { font-size: 16px; }
+#top h1 {
+  margin: 0;
+  color: #f4eadd;
+  font-size: clamp(3.4rem, 8.3vw, 8.6rem);
+  line-height: .92;
+  letter-spacing: -.06em;
+}
+.hero-role {
+  margin: 1.2rem 0 0;
+  color: #e5dfd7;
+  font-size: clamp(1rem, 1.55vw, 1.55rem);
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+#top .hero-intro {
+  max-width: 42ch;
+  margin: 1.4rem 0 0;
+  color: #b4bac6;
+  font-size: clamp(.875rem, 1.05vw, 1rem);
+  line-height: 1.6;
+}
+@media (min-width: 801px) {
+  #top.hero {
+    padding-left: max(13.125vw, 112px);
+  }
+
+  #top .hero-copy {
+    padding-top: 4.6vh;
+    text-align: left;
+  }
+
+  #top h1 {
+    font-size: clamp(4.5rem, 8.3vw, 11rem);
+  }
+
+  #top .hero-role {
+    font-size: clamp(1rem, 1.55vw, 2rem);
+  }
+
+  #top .hero-intro {
+    font-size: clamp(.875rem, 1.05vw, 1.4rem);
+  }
+}
 #about .section-copy h2, #case-studies .section-heading h2 { font-size: 75px; }
 #about .section-copy h3 { font-size: 30px; }
 #about .section-copy p:not(.section-index), #case-studies .section-heading > p:last-child { font-size: 16px; }
