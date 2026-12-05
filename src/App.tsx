@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import HeroPortrait from '@/HeroPortrait';
 
 // EDIT GUIDE: Replace this path only if you want to use a different cutout image.
-const heroImage = '/images/Hero-Cutout.png';
+const heroImage = `${import.meta.env.BASE_URL}images/Hero-Cutout.png`;
 
 // EDIT GUIDE: Background circles — the page's only gradient element.
 // Each circle is an OPAQUE disc: its centre keeps `color` and its edge becomes `pageBackground`, easing
@@ -117,7 +117,7 @@ function App() {
           <p className="hero-role">Senior Visualizer / Art Direction</p>
           <p className="hero-intro">Form is never neutral. I design with the weight of meaning — not just the grammar of aesthetics.</p>
         </div>
-        <HeroPortrait src="/images/Darkmode Hero Cutout full copy.webp" />
+        <HeroPortrait src={`${import.meta.env.BASE_URL}images/Darkmode Hero Cutout full copy.webp`} />
         <button className="scroll-cue" onClick={() => scrollTo('about')}>Scroll <ArrowDown size={18} /></button>
       </section>
 
