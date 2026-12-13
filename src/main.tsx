@@ -3,8 +3,9 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-);
+const root = createRoot(document.getElementById('root')!);
+if (import.meta.env.DEV && new URLSearchParams(location.search).has('torus')) {
+  void import('./TorusStudio').then(({ default: Studio }) => root.render(<StrictMode><Studio /></StrictMode>));
+} else {
+  root.render(<StrictMode><App /></StrictMode>);
+}

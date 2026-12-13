@@ -1,6 +1,11 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import HeroPortrait from '@/HeroPortrait';
+import OpeningScene from './OpeningScene';
+import ParticlePanel from './ParticlePanel';
+import TransitionPanel from './TransitionPanel';
+import { editingFlight } from './transitionSettings';
+import { tuningParticles } from './particleSettings';
 
 // EDIT GUIDE: Replace this path only if you want to use a different cutout image.
 const heroImage = `${import.meta.env.BASE_URL}images/Hero-Cutout.png`;
@@ -83,6 +88,8 @@ function App() {
 
   return (
     <main className="site-shell">
+      {tuningParticles && <ParticlePanel />}
+      {editingFlight && <TransitionPanel />}
       <div className="background-circles" aria-hidden="true">
         {backgroundCircles.map((circle, index) => (
           <span
@@ -98,6 +105,7 @@ function App() {
           />
         ))}
       </div>
+      <OpeningScene />
       <aside className="side-nav" aria-label="Section navigation">
         <button className="side-mark" onClick={() => scrollTo('top')} aria-label="Back to introduction">SB<span>.</span></button>
         <div className="side-links">

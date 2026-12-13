@@ -1,0 +1,124 @@
+.site-shell > .opening-scene { z-index: 21; isolation: isolate; height: 100svh; min-height: 380px; overflow: hidden; background: #0a0b10; color: #f2edf0; }
+.opening-hourglass { position: absolute; inset: 0; width: 100%; height: 100%; }
+.opening-dust { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.opening-scroll { position: absolute; font-size: clamp(.72rem,1vw,.92rem); }
+.opening-wordmark { position: absolute; top: 49%; left: 50%; transform: translate(-50%,-50%); pointer-events: none; }
+.opening-scroll { bottom: 3.5%; left: 50%; transform: translateX(-50%); text-decoration: none; display: grid; justify-items: center; gap: .4rem; }
+
+
+/* The registration box matches the SVG viewBox. The A/V seam runs from
+   x=74.8 at its top to x=85.3 at its bottom (154.86 by 18.74 units). */
+.opening-scene { --mark-width: min(60%, 960px); }
+.opening-wordmark, .entry-registration { width: var(--mark-width); }
+@media (max-width:600px) { .opening-scene { --mark-width: 83%; } }
+.opening-scene[data-entering=true] > .opening-wordmark { visibility: hidden; }
+.opening-entry { position:absolute; inset:0; overflow:hidden; z-index:3; animation:entry-complete 3.7s linear both; }
+.entry-registration { position:absolute; left:50%; top:49%; aspect-ratio:154.86 / 18.74; transform:translate(-50%,-50%); }
+.entry-axis { position:absolute; left:51.7%; top:50%; width:0; height:0; transform:rotate(-29.25deg); }
+.entry-shutter { position:absolute; top:-160vmax; height:320vmax; width:160vmax; background:#000; animation:entry-open 1.42s 2.22s cubic-bezier(.61,.015,.31,1) both; }
+.entry-shutter.left { right:-1px; --travel:-100%; }
+.entry-shutter.right { left:-1px; --travel:100%; }
+/* The travelling highlight writes a luminous aperture onto the opaque shutters. */
+.entry-slit {
+  position:absolute; left:-1.25px; top:-73svh; width:2.5px; height:146svh;
+  background:linear-gradient(to right,var(--leak-blue),var(--leak-core) 50%,var(--leak-violet));
+  opacity:.62;
+  animation:entry-slit-trace .94s .12s linear both,
+    entry-slit-release .18s 2.22s ease-out forwards;
+}
+@keyframes entry-slit-trace { from {clip-path:inset(0 0 100%)} to {clip-path:inset(0)} }
+@keyframes entry-slit-release { to {opacity:0} }
+
+/* The tip follows the advancing clip edge. All bloom travels behind it. */
+.entry-light {
+  position:absolute; left:-1px; top:-24svh; width:2px; height:24svh;
+  background:linear-gradient(to bottom,transparent,var(--leak-violet) 58%,
+    var(--leak-blue) 81%,var(--leak-core) 95%,white 99%,transparent);
+  animation:entry-ray .94s .12s linear both;
+}
+.entry-light::before, .entry-light::after { content:''; position:absolute; pointer-events:none; }
+.entry-light::before {
+  left:-1px; bottom:0; width:4px; height:6%;
+  background:radial-gradient(ellipse,white,var(--leak-core) 25%,transparent 72%);
+  filter:drop-shadow(0 0 3px var(--leak-blue));
+}
+.entry-light::after {
+  inset:0 -9px 0 -11px;
+  background:radial-gradient(ellipse at 52% 85%,var(--leak-core),transparent 18%),
+    radial-gradient(ellipse at 50% 72%,var(--leak-blue),transparent 44%),
+    radial-gradient(ellipse at 50% 53%,var(--leak-violet),transparent 57%);
+  mask-image:linear-gradient(transparent,#000 65%,#000 90%,transparent);
+  opacity:.68; filter:blur(2px);
+}
+@keyframes entry-ray {
+  from {transform:translateY(-73svh);opacity:0}
+  12%,86% {opacity:1}
+  to {transform:translateY(73svh);opacity:0}
+}
+.entry-mask { position:absolute; inset:0; clip-path:var(--half); }
+.entry-mask.left { --half:polygon(0 0,48.3% 0,55.1% 100%,0 100%); --from:56%; }
+.entry-mask.right { --half:polygon(48.3% 0,100% 0,100% 100%,55.1% 100%); --from:-53%; }
+.entry-mask img { width:100%; height:100%; clip-path:var(--half); animation:entry-letters .98s 1.11s cubic-bezier(.27,.02,.17,1) both; }
+@keyframes entry-letters { from {transform:translateX(var(--from))} to {transform:translateX(0)} }
+@keyframes entry-open { from {transform:translateX(0)} to {transform:translateX(var(--travel))} }
+@keyframes entry-complete { from,to {opacity:1} }
+
+.entry-shutter::after {
+  content:''; position:absolute; top:0; bottom:0; width:2px;
+  background: var(--leak-core); box-shadow:0 0 12px 2px var(--leak-blue);
+  animation:entry-lip 1.42s 2.22s ease-out both;
+}
+.entry-shutter.left::after {right:0}
+.entry-shutter.right::after {left:0}
+@keyframes entry-lip {0% {opacity:0} 9% {opacity:.62} 56%,100% {opacity:0}}
+.opening-hourglass { opacity: .84; }
+
+/* The document reaches the hero at launch. Hold the opening over it while
+   both projections converge, then release it back into ordinary flow. */
+.site-shell.in-flight > .opening-scene {
+  transform: translateY(var(--shot-offset));
+  background: transparent;
+  pointer-events: none;
+}
+.in-flight .opening-scene::before {
+  content: ''; position: absolute; inset: 0; background: #08090e;
+  opacity: var(--shot-cover,1);
+}
+.in-flight .opening-dust { opacity: var(--shot-dust,1); }
+.in-flight .opening-scene > .opening-scroll {
+  opacity: var(--shot-mark,1);
+}
+.opening-wordmark { overflow: visible; }
+.opening-wordmark path { transform-box: fill-box; transform-origin: center; }
+.in-flight .hero-portrait {
+  pointer-events: none;
+}
+.in-flight .hero-orbit {
+  opacity: calc(1 - var(--shot-dust,1));
+}
+.in-flight :is(.hero-copy,.side-nav,.scroll-cue) {
+  opacity: var(--shot-copy,0);
+  pointer-events: none;
+}
+.in-flight.shot-readable :is(.hero-copy,.side-nav,.scroll-cue,.hero-portrait) { pointer-events: auto; }
+
+.flow-panel {position:absolute; z-index:6; left:12px; top:12px; width:min(325px,calc(100% - 24px)); max-height:calc(100% - 24px); overflow:auto; padding:14px; background:#121722fa; border:1px solid #485267; border-radius:10px; color:#e7ecf5; font:13px/1.45 system-ui,sans-serif; color-scheme:dark;}
+.flow-panel header,.flow-panel footer,.flow-color {display:flex; align-items:center; justify-content:space-between; gap:8px;}
+.flow-panel button {background:#293348; padding:4px 9px; border-radius:4px;}
+.flow-panel details {border-top:1px solid #394051;margin-top:9px;padding-top:7px;}
+.flow-panel summary {cursor:pointer;font-weight:600;}
+.flow-row {display:grid;grid-template-columns:1fr minmax(50px,.85fr) 52px;gap:6px;align-items:center;margin:7px 0;}
+.flow-row input {width:100%;accent-color:#a7abff;}
+.flow-row input[type=number],.flow-panel textarea {color:inherit;background:#202738;border:1px solid #51586a;border-radius:3px;padding:3px;}
+.flow-color {margin:7px 0;}
+.flow-panel footer {margin-top:10px;}
+.flow-panel textarea {width:100%;height:120px;margin-top:8px;}
+.flow-panel small {display:block;margin-top:5px;}
+@media(max-width:600px){.flow-panel{top:auto;bottom:8px;max-height:42svh;}}
+.opening-objects { position:absolute; inset:0; pointer-events:none; }
+.opening-wordmark { z-index:1; }
+.opening-objects img { position:absolute; left:50%; top:50%; user-select:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .site-shell:not(.in-flight) .opening-objects .grabbable { pointer-events:auto; touch-action:none; cursor:grab; }
+  .opening-objects .grabbable:active { cursor:grabbing; }
+}

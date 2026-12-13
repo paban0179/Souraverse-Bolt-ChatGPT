@@ -1,3 +1,4 @@
+import { particles, subscribeParticles, tuningParticles } from './particleSettings';
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import OrbitControlPanel from '@/OrbitControlPanel';
 import {
@@ -10,6 +11,8 @@ import {
   type ResolvedOrbits,
 } from '@/orbitControls';
 import './heroPortrait.css';
+import { createFleck, trackCurrent } from './current';
+import { mountPortraitTorus } from './portraitTorus';
 
 const headDebug = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('headDebug');
 
@@ -20,18 +23,15 @@ function buildGrains() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  return Array.from({ length: 1150 }, () => ({
+  return Array.from({ length: tuningParticles ? 5625 : 2250 }, () => ({
     angle: random() * Math.PI * 2,
-    radial: (random() + random() + random() - 1.5) * 0.052,
-    lift: (random() + random() + random() - 1.5) * 0.031,
+    radial: (random() + random() + random() - 1.5) * 0.042,
+    lift: (random() + random() + random() - 1.5) * 0.028,
     size: 0.24 + random() ** 3 * 0.9,
     brightness: 0.23 + random() ** 2 * 0.77,
     phase: random() * Math.PI * 2,
-    energy: 0,
-    velocityX: 0,
-    velocityY: 0,
-    offsetX: 0,
-    offsetY: 0,
+    ...createFleck(),
+    advance: 0,
   }));
 }
 
@@ -67,30 +67,33 @@ function mountOrbit(
   const sinLean = Math.sin(lean);
   const cosLean = Math.cos(lean);
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const pointer = { x: 0, y: 0, driftX: 0, driftY: 0, active: false };
+  const current = trackCurrent(scene, 'portrait');
   let bounds = scene.getBoundingClientRect();
   let centerX = 0;
   let centerY = 0;
   let frame = 0;
   let previousTime = 0;
-  let elapsed = 0;
+  let elapsed = 0, travel = 0;
   let visible = true;
 
   const paint = (delta: number) => {
     backContext.clearRect(0, 0, bounds.width, bounds.height);
     frontContext.clearRect(0, 0, bounds.width, bounds.height);
-    const reach = Math.min(130, Math.max(55, orbits.photoWidth * 0.17));
+    const p = particles.portrait;
+    travel += delta * p.speed / 100;
+    const reach = p.reach / 100 * Math.min(130, Math.max(55, orbits.photoWidth * 0.17));
     const still = reducedMotion.matches;
-    const pointerActive = pointer.active && !still;
-    const drag = Math.exp(-delta * 3.2);
-    pointer.driftX *= Math.exp(-delta * 3);
-    pointer.driftY *= Math.exp(-delta * 3);
+    if (still) current.leave();
+    current.decay(delta);
     for (const ring of rings) {
-      backContext.fillStyle = ring.color;
-      frontContext.fillStyle = ring.color;
-      const rotation = ring.start + elapsed * ring.speed;
-      for (const grain of ring.grains) {
-        const angle = grain.angle + rotation;
+      const rotation = ring.start + travel * ring.speed;
+      const count = Math.round(2250 * p.density / 100);
+      for (let i = 0; i < count; i++) {
+        const grain = ring.grains[i];
+        if (still) Object.assign(grain, createFleck(), { advance: 0 });
+        // A local rush carries scattered grains downstream as the spring relaxes.
+        grain.advance += (ring.speed * p.speed / 100 * grain.energy * 1.5 - grain.advance * 0.85) * delta;
+        const angle = grain.angle + rotation + grain.advance;
         const radius = ring.radius * (1 + grain.radial);
         const x = Math.cos(angle) * radius * ring.cosY;
         const tippedDepth = -Math.cos(angle) * radius * ring.sinY;
@@ -101,38 +104,22 @@ function mountOrbit(
         const px = centerX + (x * cosLean - vertical * sinLean) * perspective;
         const py = centerY + (x * sinLean + vertical * cosLean) * perspective;
 
-        const dx = px - pointer.x;
-        const dy = py - pointer.y;
-        const distance = Math.hypot(dx, dy);
-        const proximity = pointerActive ? Math.max(0, 1 - distance / reach) : 0;
-        // Grains retain turbulence as the orbit carries them past the pointer.
-        // Neighbours follow the same shifting current with different response times.
-        grain.energy = Math.max(proximity ** 1.3, grain.energy * Math.exp(-delta * (0.9 + grain.size)));
-        if (still) {
-          grain.energy = grain.offsetX = grain.offsetY = grain.velocityX = grain.velocityY = 0;
-        }
-        const flow = Math.sin(px * 0.025 + elapsed * 1.6) + Math.cos(py * 0.038 - elapsed);
-        const swirl = flow * 2.5 + grain.phase * 0.65;
-        const force = grain.energy * (240 + grain.size * 380);
-        grain.velocityX = (grain.velocityX + (force * (Math.cos(swirl) + pointer.driftX) - grain.offsetX * 8) * delta) * drag;
-        grain.velocityY = (grain.velocityY + (force * (Math.sin(swirl) + pointer.driftY - 0.23) - grain.offsetY * 8) * delta) * drag;
-        grain.offsetX += grain.velocityX * delta;
-        grain.offsetY += grain.velocityY * delta;
+        const position = angle / (2 * Math.PI);
+        current.scatter(grain, px, py, reach, elapsed, delta, position);
+        const wave = current.light(position);
 
         const context = depth < 0 ? backContext : frontContext;
-        const shimmer = 0.81 + Math.sin(elapsed * 2.1 + grain.phase) * 0.19;
+        const shimmer = 1 - p.shimmer * 0.0019 * (1 - Math.sin(elapsed * 2.1 + grain.phase));
         const cluster = 0.67 + Math.cos(angle * 5 + 1.3) * 0.2 + Math.sin(angle * 9) * 0.13;
-        const isGlint = grain.size > 0.91;
-        const size = Math.max(isGlint ? 0.85 : 0.35, grain.size * ring.size * perspective);
-        const opacity = Math.min(1, grain.brightness * shimmer * cluster * (depth < 0 ? 0.94 : 1.35) + grain.energy * 0.24);
-        if (isGlint) {
-          context.globalAlpha = opacity * 0.22;
-          context.fillRect(px + grain.offsetX - size, py + grain.offsetY - size, size * 2, size * 2);
-          context.fillStyle = '#e5e1ff';
-        }
+        const isGlint = grain.size > 0.96;
+        const size = p.size / 100 * (1 + wave * 0.14) * Math.max(isGlint ? 1.1 : 0.52, grain.size * ring.size * perspective);
+        const opacity = Math.min(1, p.exposure / 100 * (grain.brightness * shimmer * cluster * (depth < 0 ? 1.12 : 1.65) + grain.energy * 0.32 + wave * 0.45));
+        const gx = px + grain.offsetX;
+        const gy = py + grain.offsetY;
+        context.fillStyle = grain.size > 0.96 - wave * 0.46 ? p.highlight
+          : grain.phase < p.tint * Math.PI / 50 ? p.violet : tuningParticles ? p.base : ring.color;
         context.globalAlpha = opacity;
-        context.fillRect(px + grain.offsetX - size / 2, py + grain.offsetY - size / 2, size, size);
-        if (isGlint) context.fillStyle = ring.color;
+        context.fillRect(gx - size / 2, gy - size / 2, size, size);
       }
     }
   };
@@ -164,28 +151,18 @@ function mountOrbit(
     previousTime = 0;
     if (reducedMotion.matches) {
       elapsed = 0;
-      paint(1);
+      travel = 0;
+      paint(0);
     } else if (visible && !document.hidden) {
       frame = requestAnimationFrame(animate);
     }
   };
 
-  const move = (event: PointerEvent) => {
-    if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
-    const rect = scene.getBoundingClientRect();
-    if (pointer.active) {
-      pointer.driftX = Math.tanh((event.clientX - rect.left - pointer.x) / 16);
-      pointer.driftY = Math.tanh((event.clientY - rect.top - pointer.y) / 16);
-    }
-    pointer.x = event.clientX - rect.left;
-    pointer.y = event.clientY - rect.top;
-    pointer.active = true;
-  };
-  const leave = () => { pointer.active = false; };
+  const unsubscribe = subscribeParticles(() => { if (reducedMotion.matches) syncMotion(); });
   const sizeObserver = new ResizeObserver(measure);
   const visibilityObserver = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-    if (!visible) leave();
+    if (!visible) current.leave();
     syncMotion();
   });
   measure();
@@ -195,16 +172,14 @@ function mountOrbit(
   visibilityObserver.observe(scene);
   reducedMotion.addEventListener('change', syncMotion);
   document.addEventListener('visibilitychange', syncMotion);
-  scene.addEventListener('pointermove', move);
-  scene.addEventListener('pointerleave', leave);
   return () => {
     cancelAnimationFrame(frame);
     sizeObserver.disconnect();
     visibilityObserver.disconnect();
     reducedMotion.removeEventListener('change', syncMotion);
     document.removeEventListener('visibilitychange', syncMotion);
-    scene.removeEventListener('pointermove', move);
-    scene.removeEventListener('pointerleave', leave);
+    unsubscribe();
+    current.dispose();
   };
 }
 
@@ -215,6 +190,8 @@ export default function HeroPortrait({ src }: { src: string }) {
   const frontRef = useRef<HTMLCanvasElement>(null);
   const [photoWidth, setPhotoWidth] = useState(0);
   const settings = useOrbitSettings();
+  const [fallback, setFallback] = useState(() => import.meta.env.DEV && new URLSearchParams(location.search).has('legacyOrbit'));
+  const legacy = fallback || settings.rings.length !== 1;
   const orbits = useMemo(() => resolveOrbits(settings, photoWidth), [settings, photoWidth]);
 
   useEffect(() => {
@@ -230,8 +207,10 @@ export default function HeroPortrait({ src }: { src: string }) {
     const stage = stageRef.current;
     const back = backRef.current;
     const front = frontRef.current;
-    if (scene && stage && back && front) return mountOrbit(scene, stage, back, front, settings, orbits);
-  }, [settings, orbits]);
+    if (!scene || !stage || !back || !front || !orbits.photoWidth) return;
+    if (legacy) return mountOrbit(scene, stage, back, front, settings, orbits);
+    return mountPortraitTorus(scene, stage, back, front, settings, orbits, () => setFallback(true));
+  }, [settings, orbits, legacy]);
 
   const pickHead = (event: MouseEvent<HTMLDivElement>) => {
     if (!headDebug) return;
@@ -245,11 +224,11 @@ export default function HeroPortrait({ src }: { src: string }) {
   return (
     <>
       <div ref={sceneRef} className="hero-portrait">
-        <canvas ref={backRef} className="hero-orbit hero-orbit-back" aria-hidden="true" />
+        <canvas key={'back'+legacy} ref={backRef} className="hero-orbit hero-orbit-back" aria-hidden="true" />
         <div ref={stageRef} className={headDebug ? 'hero-stage is-debug' : 'hero-stage'} onClick={pickHead}>
           <img className="hero-cutout" src={src} width="891" height="1677" alt="Sourav Barua looking upward" />
         </div>
-        <canvas ref={frontRef} className="hero-orbit hero-orbit-front" aria-hidden="true" />
+        <canvas key={'front'+legacy} ref={frontRef} className="hero-orbit hero-orbit-front" aria-hidden="true" />
       </div>
       {headDebug && <div className="head-debug">Orbit centre: {settings.headX}% / {settings.headY}% · Click the portrait to reposition</div>}
       {showOrbitPanel && <OrbitControlPanel orbits={orbits} />}
