@@ -1,0 +1,44 @@
+html:has(.shot-panel) { overflow: hidden; }
+.shot-panel {
+  position: fixed; z-index: 11000; bottom: 14px; left: 14px;
+  width: min(348px, calc(100vw - 28px)); max-height: calc(100dvh - 28px);
+  display: flex; flex-direction: column; gap: 9px;
+  padding: 14px; background: #12151df7; border: 1px solid #363d4c;
+  color: #e9effc; border-radius: 14px; color-scheme: dark; accent-color: #97b9ff;
+  font: 12px/1.4 system-ui,sans-serif; font-variant-numeric: tabular-nums;
+  box-shadow: 0 8px 36px #0006;
+}
+.shot-panel[data-right=true] { left: auto; right: 14px; }
+.shot-panel :is(header,footer,.shot-transport,.shot-jumps) { display: flex; align-items: center; gap: 5px; }
+.shot-panel strong { font-size: 15px; margin-right: auto; }
+.shot-meter { display: flex; justify-content: space-between; font-size: 11px; }
+.shot-panel .shot-meter span:last-child { color: #a6c3ff; }
+.shot-panel :is(button,select,a) {
+  background: #252c39; color: inherit; border: 0; border-radius: 6px;
+  font: inherit; padding: 6px 8px; text-decoration: none;
+}
+.shot-panel :is(button,a):hover { background: #35435d; }
+.shot-panel .shot-play { background: #a6c3ff; color: #0b1529; min-width: 55px; font-weight: 650; }
+.shot-panel .shot-play:hover { background: #c7dbff; }
+.shot-panel output { margin-left: auto; white-space: nowrap; color: #c4d9ff; }
+.shot-panel input[type=range] { margin: 0; min-width: 0; width: 100%; cursor: ew-resize; touch-action: none; height: 23px; }
+.shot-jumps button { flex: 1; white-space: nowrap; padding-inline: 3px; }
+.shot-panel h3 { font: 600 12px system-ui,sans-serif; color: #afccff; margin: 14px 0 4px; }
+.shot-panel h3:first-child { margin-top: 0; }
+.shot-panel section { scrollbar-width: thin; scrollbar-color: #546680 #1c222e; }
+.shot-panel section { overflow-y: auto; overscroll-behavior: contain; border-block: 1px solid #303645; padding: 8px 0; }
+.shot-field { display: grid; grid-template-columns: 112px minmax(32px,1fr) 53px 10px; align-items: center; gap: 6px; min-height: 36px; }
+.shot-field input[type=number] {
+  width: 100%; padding: 5px; text-align: right; background: #212837; color: inherit;
+  border: 1px solid #384258; border-radius: 5px; font: inherit; appearance: textfield;
+}
+.shot-field input::-webkit-inner-spin-button { appearance: none; }
+.shot-panel p,.shot-panel span { color: #acb8cd; }
+.shot-panel p { margin: 8px 0 2px; }
+.shot-panel footer span { margin-right: auto; }
+@media (max-width: 600px) {
+  .shot-panel { max-height: min(63dvh,calc(100dvh - 28px)); padding: 10px; gap: 5px; }
+  .shot-panel .shot-jumps button { padding-inline: 1px; }
+  .shot-panel :is(button,select,a) { padding: 6px; }
+  .shot-field { grid-template-columns: 106px minmax(24px,1fr) 48px 10px; }
+}

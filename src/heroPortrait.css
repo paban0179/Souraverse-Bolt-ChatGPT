@@ -3,7 +3,9 @@
   z-index: 2;
   inset: 0;
   overflow: hidden;
-  background: #0d1019 url("/images/hero-backdrop.webp") left top / cover no-repeat;
+  background:
+    radial-gradient(ellipse at 80% 42%, #174c792e, transparent 44%),
+    #0d1019 url("/images/hero-backdrop.webp") left top / cover no-repeat;
 }
 
 .hero-stage {
@@ -19,6 +21,20 @@
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.in-flight .hero-portrait::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #070910;
+  opacity: var(--shot-shade, 1);
+}
+.in-flight .hero-cutout {
+  opacity: var(--shot-occlusion, 0);
+  filter: contrast(calc(1.35 - .35 * var(--shot-exposure, 0)))
+    brightness(var(--shot-exposure, 0))
+    contrast(calc(.93 + .07 * var(--shot-exposure, 0)));
 }
 
 .hero-orbit {

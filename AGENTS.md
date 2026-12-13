@@ -2,6 +2,16 @@
 
 Sourav directs the visitor experience. Codex owns implementation, diagnosis and verification. Keep strategy discussions in chat. Create a file, build a feature or publish the site only when Sourav requests that action.
 
+## Maintain the living brand guide in every project chat
+
+Keep Brand at a glance first. When decisions change, synchronise the one-page summary with the relevant chapters and their approval status. Check the rebuilt summary fits one printed A4 page.
+
+Read the relevant chapter and decision history in [DESIGN.md](DESIGN.md) before discussing or changing Souraverse. It is the shared local record of creative direction across chats. Use earlier guidelines for context where newer decisions supersede them. Inspect current code for actual behaviour. If this checkout lacks the guide, locate the project copy before creating a competing record.
+
+Sourav requests ongoing local guide maintenance. In any project chat that establishes, revises or withdraws a creative decision, update the affected chapter and append a dated entry with the rationale, source chat and scope before handoff. Re-read current edits first to preserve other chats’ decisions. Record agreed principles as Directional, unresolved studies as Exploratory and replaced directions as Superseded with their replacement. Only explicit approval from Sourav makes a choice Locked. Do not turn mockups, suggestions or implementation defaults into approvals. Respect explicit discussion-only or no-write requests. Skip edits for routine tasks that change no direction.
+
+From the website checkout run `node brand-guide/build.mjs` after changes and check [the visual book](brand-guide.html) including changed sections, images and navigation. Edit DESIGN.md for content, never the generated HTML directly. Keep reference assets in brand-guide/ outside the public portfolio. Mention updates and unresolved choices at handoff. This standing instruction covers local guide maintenance only. Existing approval rules for commits, GitHub and publishing still apply.
+
 ## Start with the smallest useful context
 
 This is the Souraverse website repository. Build on a feature branch. Use main for project direction and inspect the current branch for actual behavior. Read the section relevant to the request.

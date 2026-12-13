@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { defaults as particleDefaults } from './particleSettings';
 
 // The hero renderer and development panel share these settings.
 // Position is relative to the cutout and sizes are percentages of its width.
@@ -62,7 +63,7 @@ export const DEFAULT_SETTINGS: OrbitSettings = {
   perspective: 4.2,
   scale: 1,
   rings: [
-    { name: 'Violet orbit', radiusPercent: 46, dotPercent: 0.31, speed: 6.5, startAngle: 0, tiltX: -76, tiltY: 0, color: '#b8b2ff' },
+    { name: 'Blue orbit', radiusPercent: 46, dotPercent: 0.31, speed: -6.5, startAngle: 0, tiltX: -76, tiltY: 0, color: particleDefaults.portrait.base },
   ],
 };
 
